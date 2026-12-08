@@ -26,9 +26,19 @@ pipeline {
         stage('Run Selenium Tests') {
             steps {
                 dir('Selenium-project-docker') {
+                    // Task 2: "reports" folder in the Jenkins workspace ...
                     sh '''
-                        docker run --name ${CONTAINER_NAME} ${IMAGE_NAME}
+                        rm -rf reports
+                        mkdir -p reports
+                        docker rm -f ${CONTAINER_NAME} || true
                     '''
+                    // ... is bind-mounted over /app/reports in the container, where
+                    // pytest writes results.xml. catchError keeps the pipeline going
+                    // when a test fails so the report is still published below.
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        sh 'docker run --name ${CONTAINER_NAME} -v "$PWD/reports:/app/reports" ${IMAGE_NAME}'
+                    }
+                    sh 'ls -l reports'
                 }
             }
         }
@@ -36,6 +46,10 @@ pipeline {
 
     post {
         always {
+            // Publish the JUnit XML report on the job dashboard
+            junit allowEmptyResults: true,
+                  testResults: 'Selenium-project-docker/reports/results.xml'
+
             dir('Selenium-project-docker') {
                 sh '''
                     docker rm -f ${CONTAINER_NAME} || true

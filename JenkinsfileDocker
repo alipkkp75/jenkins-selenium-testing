@@ -42,6 +42,32 @@ pipeline {
                 }
             }
         }
+
+        // Task 1: e-mail the QA team when the test run has completed
+        stage('Email Notification') {
+            steps {
+                emailext(
+                    to: 'alipkkp75@gmail.com',
+                    subject: "Selenium Test Results: ${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """
+Hello QA Team,
+
+The Selenium test execution has completed.
+
+Job Name: ${env.JOB_NAME}
+Build Number: ${env.BUILD_NUMBER}
+Build Status: ${currentBuild.currentResult}
+Build URL: ${env.BUILD_URL}
+
+The JUnit test report is available at:
+${env.BUILD_URL}testReport/
+
+Regards,
+Jenkins CI/CD Pipeline
+"""
+                )
+            }
+        }
     }
 
     post {
